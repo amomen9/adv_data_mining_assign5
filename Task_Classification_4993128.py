@@ -11,7 +11,9 @@ from ucimlrepo import fetch_ucirepo
 wine_quality = fetch_ucirepo(id=186) 
   
 X = wine_quality.data.features 
-y = wine_quality.data.targets 
+y= wine_quality.data.targets['quality'] # This line is changed to prevent the warning:
+# DataConversionWarning: A column-vector y was passed when a 1d array was expected. Please change the shape of y to (n_samples,), for example using ravel().
+
 
 # Define the function for Random Forest classification with cross-validation
 def random_forest_experiment(n_estimators, min_samples_leaf, X, y):
@@ -30,10 +32,11 @@ def random_forest_experiment(n_estimators, min_samples_leaf, X, y):
     """
     # TODO: Create a RandomForestClassifier model with given parameters
     # n_estimators and min_sample_leaf as input, set random_state to 2024
-    
+    model= RandomForestClassifier(n_estimators=n_estimators,min_samples_leaf=min_samples_leaf,random_state=2024)
     # TODO: Implement 10-fold cross-validation with random_state set to 2024
     # and compute the scores based on cross-validation accuracy
-
+    kf= KFold(n_splits=10, shuffle=True, random_state=2024)
+    scores = cross_val_score(model,X,y,cv=kf,scoring='accuracy')
     # Return the average cross-validation accuracy
     return scores.mean()
 
@@ -56,14 +59,18 @@ def get_best_hyperparameters(n_estimators_list, min_samples_leaf_list, X, y):
     # TODO: Iterate over all combinations of hyperparameters and calculate the 
     # cross-validation accuracy by using random_forest_experiment function, append 
     # n_estimators, min_sample_leaf and accuracy to results.
-    
+    for n_estimators in n_estimators_list:
+        for min_samples_leaf in min_samples_leaf_list:
+            accuracy = random_forest_experiment(n_estimators,min_samples_leaf,X,y)
+            results.append({'n_estimators': n_estimators,'min_samples_leaf': min_samples_leaf,'accuracy': accuracy})    
     # Return the best combination of hyperparameters and the corresponding accuracy
+    best_result = max(results,key=lambda x: x['accuracy'])
     return best_result
 
     # TO DO: After running the above function, manually input your best result here
 def manually_entered_best_params_and_accuracy():
-    best_params = {'n_estimators': 500, 'min_samples_leaf': 500}  # Example, to be replaced with the retrieved best parameters
-    best_accuracy = 0.9999  # Example accuracy, to be replaced with your achieved accuracy
+    best_params = {'n_estimators': 1000, 'min_samples_leaf': 1}  # Example, to be replaced with the retrieved best parameters
+    best_accuracy = 0.7096  # Example accuracy, to be replaced with your achieved accuracy
     return best_params, best_accuracy
     
 # Main function

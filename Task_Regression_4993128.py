@@ -14,17 +14,23 @@ def load_and_preprocess_data():
     """
     data_url = "https://archive.ics.uci.edu/ml/machine-learning-databases/00275/Bike-Sharing-Dataset.zip"
 
-    # TODO: Extract the 'day.csv' file from the zip archive and load it into the data DataFrame.
-    
+    response= requests.get(data_url)
+    zip_file= zipfile.ZipFile(io.BytesIO(response.content))
+    data = pd.read_csv(zip_file.open('day.csv'))
+
     # TODO: Convert the 'dteday' column from a string to a datetime format and extract 
     # and create a 'day_of_month' column from it, 
     # which contains only the "day" information for each date
+    data['dteday']= pd.to_datetime(data['dteday'])
+    data['day_of_month'] = data['dteday'].dt.day
 
     # TODO: Remove the original date column and other irrelevant columns ('dteday', 'casual', 'registered', 'cnt').
     # 'dteday' column contains date information and has been specially handled above.
     # 'casual' and 'registered' column would introduce a bias and lead to overfitting
     # 'cnt' column already contains the target information
-
+    data = data.drop(columns=['dteday', 'casual', 'registered', 'cnt'])
+    X= data.drop(columns=['day_of_month'])
+    y = data['day_of_month']
     return X, y
 
 # Define the function for the random forest regression experiment
@@ -44,11 +50,11 @@ def random_forest_regression_experiment(n_estimators, min_samples_leaf, X, y):
 
     # TO DO: Create a RandomForestRegressor model with given parameters
     # n_estimators and min_sample_leaf as input, set random_state to 42
-    
+    model = RandomForestRegressor(n_estimators=n_estimators,min_samples_leaf=min_samples_leaf,random_state=42)
 
     # TO DO: Implement 10-fold cross-validation with random_state set to 42
     # and compute the mean negative mean squared error using cross-validation
-
+    mse = cross_val_score(model,X,y,cv=10,scoring='neg_mean_squared_error').mean()
     # Return the computed mean negative mean squared error.
     return mse
 
@@ -71,17 +77,21 @@ def get_best_hyperparameters(n_estimators_list, min_samples_leaf_list, X, y):
     # TODO: Iterate over all combinations of hyperparameters, calculate the cross-validation negative mean squared error 
     # using the random_forest_regression_experiment function for each combination, and append the results (n_estimators, 
     # min_samples_leaf, and mse) to the results list.
-    
+    for n_estimators in n_estimators_list:
+        for min_samples_leaf in min_samples_leaf_list:
+            mse = random_forest_regression_experiment(n_estimators, min_samples_leaf,X,y)
+            results.append({'n_estimators': n_estimators,'min_samples_leaf': min_samples_leaf,'mse': mse})
+
     # TODO: Select the result with the smallest negative mean squared error (closest to zero)
     # from the results list as the best result.
-
+    best_result = min(results, key=lambda x: x['mse'])
     # Return the best combination of hyperparameters and their corresponding smallest negative mean squared error
     return best_result # best_result is a dictionary
 
     # TO DO: After running the above function, manually input your best result here
 def manually_entered_best_params_and_mse():
-    best_params = {'n_estimators': 100, 'min_samples_leaf': 100}  # Example, to be replaced with the retrieved best parameters
-    best_mse = -99999.9999  # Example mse, to be replaced with your achieved mse
+    best_params = {'n_estimators': 10, 'min_samples_leaf': 1}  # Example, to be replaced with the retrieved best parameters
+    best_mse = -99.3284  # Example mse, to be replaced with your achieved mse
     return best_params, best_mse
 
 if __name__ == "__main__":
@@ -94,3 +104,4 @@ if __name__ == "__main__":
     best_params = get_best_hyperparameters(n_estimators_list, min_samples_leaf_list, X, y)
     print(f"Best Hyperparameter: n_estimators = {best_params['n_estimators']}, min_samples_leaf = {best_params['min_samples_leaf']}")
     print(f"Best negative mean square error: {best_params['mse']:.4f}")
+    
